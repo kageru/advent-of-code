@@ -2,7 +2,6 @@ import Common
 import Control.Monad (unless)
 import Data.List (group, sort, sortOn)
 import Data.List.Extra (takeEnd)
-import Test.Tasty.Ingredients.Basic (testsNames)
 
 type Input = [Int]
 
@@ -16,10 +15,13 @@ parse :: String -> Input
 parse = map read . lines
 
 part1 :: Input -> Int
-part1 = product . map head . takeEnd 3 . sortOn length . group . sort
+part1 = solve $ takeEnd 3
 
 part2 :: Input -> Int
-part2 = product . map head . take 3 . sortOn length . group . sort
+part2 = solve $ take 3
+
+solve :: ([[Int]] -> [[Int]]) -> Input -> Int
+solve take = product . map head . take . sortOn length . group . sort
 
 -- tests
 
