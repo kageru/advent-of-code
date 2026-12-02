@@ -1,6 +1,5 @@
 import Common
-import Control.Monad (unless)
-import Data.List (elemIndex)
+import Data.List (elemIndex, sortOn)
 import Data.Maybe (fromJust)
 import Debug.Trace (traceShowId)
 import Data.List.Extra (trim)
@@ -8,7 +7,7 @@ import Data.List.Extra (trim)
 type Input = String
 
 parse :: String -> Input
-parse s = 'r' : trim s
+parse = trim
 
 main :: IO ()
 main = do
@@ -16,32 +15,39 @@ main = do
   putStrLn $ "Part 1: " ++ show (part1 input)
   putStrLn $ "Part 2: " ++ show (part2 input)
 
+path = "roygbv"
+pathLen = length path
+
+index :: Char -> Int
+index c = fromJust $ elemIndex c path
+
 distance :: (Char, Char) -> Int
-distance (a, b) = succ $ fromJust $ elemIndex b fromA
-  where fromA = drop 1 $ dropWhile (a/=) "roygbvroygbv"
+distance (a, b)
+  | a == b = pathLen
+  | otherwise = (index b - index a) `mod` 6
 
 part1 :: Input -> Int
-part1 i = sum $ map distance $ zip i $ drop 1 i
+part1 i = sum $ map distance $ zip ('r' : i) i
 
 part2 :: Input -> Int
-part2 = undefined
+part2 = part1 . traceShowId . reverse . sortOn (\c -> fromJust $ elemIndex c "oygbvr")
 
 -- Tests
 
-test :: IO ()
-test = testWith "./test/day02" 16 0
+testPart1 :: IO ()
+testPart1 = checkCases (part1 . parse)
+  [ (Literal "obbvb", 16)
+  , (Literal "roygbv", 11)
+  , (Literal "vbgyor", 30)
+  , (Literal "vvvvvv", 35)
+  , (Fixture "./inputs/day02", 3384)
+  ]
 
-testReal :: IO ()
-testReal = testWith "./inputs/day02" 3384 0
-
-testWith :: FilePath -> Int -> Int -> IO ()
-testWith inputFile expected1 expected2 = do
-  input <- parse <$> readFile inputFile
-  let result1 = part1 input
-  putStrLn $ "Part 1: " ++ show result1
-  unless (result1 == expected1) $
-    ioError (userError ("Part 1: expected " ++ show expected1))
-  let result2 = part2 input
-  putStrLn $ "Part 2: " ++ show result2
-  unless (result2 == expected2) $
-    ioError (userError ("Part 2: expected " ++ show expected2))
+testPart2 :: IO ()
+testPart2 = checkCases (part2 . parse)
+  [ (Literal "rybryb", 32)
+  , (Literal "vrvbvg", 33)
+  , (Literal "groovyyoyo", 55)
+  , (Literal "roygbvroygbvroygbv", 103)
+  , (Fixture "./inputs/day02", 0)
+  ]

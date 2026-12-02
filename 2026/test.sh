@@ -1,3 +1,2 @@
 #!/bin/sh
-ghc -e test day$1.hs
-ghc -e testReal day$1.hs
+exec ghc -e 'testPart1 >> testPart2' "./day$1.hs"
