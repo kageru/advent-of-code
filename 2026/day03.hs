@@ -1,5 +1,6 @@
 import Common
 import Data.Vector as V (Vector, fromList, head, (!?))
+import Debug.Trace (traceShowId)
 
 type Input = Vector (Vector Char)
 
@@ -18,6 +19,12 @@ checkSquares grid (x, y) = length $ filter isSquare [1 .. (length grid - x)]
   isSquare offset = all (Just '#' ==) [get x y | x <- [x, x + offset], y <- [y, y + offset]]
   get x y = grid !? x >>= (!? y)
 
+checkSquares2 :: Input -> (Int, Int) -> Int
+checkSquares2 grid (x, y) = length $ filter isSquare [(xo, yo) | xo <- [1 .. (length grid - x)], xo + x < length grid, yo <- [1 .. (length (V.head grid) - y)], y + xo + yo < length (V.head grid)]
+ where
+  isSquare (offsetA, offsetB) = all (Just '#' ==) [get p | p <- [(x, y), (x + offsetA, y + offsetB), (x + offsetA - offsetB, y + offsetA + offsetB), (x - offsetB, y + offsetA)]]
+  get (x, y) = grid !? x >>= (!? y)
+
 part1 :: Input -> Int
 part1 grid = sum [checkSquares grid (x, y) | x <- [0 .. xlimit], y <- [0 .. ylimit]]
  where
@@ -25,7 +32,10 @@ part1 grid = sum [checkSquares grid (x, y) | x <- [0 .. xlimit], y <- [0 .. ylim
   ylimit = length (V.head grid) - 1
 
 part2 :: Input -> Int
-part2 = undefined
+part2 grid = sum [checkSquares2 grid (x, y) + checkSquares grid (x, y) | x <- [0 .. xlimit], y <- [0 .. ylimit]]
+ where
+  xlimit = length grid - 1
+  ylimit = length (V.head grid) - 1
 
 -- Tests
 
@@ -79,6 +89,16 @@ testPart2 =
     [
       ( Literal
           ( unlines
+              [ ".#."
+              , "#.#"
+              , ".#."
+              ]
+          )
+      , 1
+      )
+    ,
+      ( Literal
+          ( unlines
               [ "#..#..#"
               , "......."
               , "......."
@@ -130,5 +150,5 @@ testPart2 =
           )
       , 196
       )
-    , (Fixture "./inputs/day03", 0)
+    , (Fixture "./inputs/day03", 1219)
     ]
