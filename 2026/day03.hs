@@ -1,7 +1,7 @@
 import Common
-import Data.List.Extra ( (!?) )
+import Data.Vector as V (Vector, fromList, head, (!?))
 
-type Input = [[Char]]
+type Input = Vector (Vector Char)
 
 main :: IO ()
 main = do
@@ -10,21 +10,19 @@ main = do
   putStrLn $ "Part 2: " ++ show (part2 input)
 
 parse :: String -> Input
-parse = lines
+parse = fromList . map fromList . lines
 
-checkSquares :: [[Char]] -> (Int, Int) -> Int
+checkSquares :: Input -> (Int, Int) -> Int
 checkSquares grid (x, y) = length $ filter isSquare [1 .. (length grid - x)]
-  where isSquare offset = all (Just '#' ==)
-          [ get x y
-          , get (x + offset) y
-          , get x (y + offset)
-          , get (x + offset) (y + offset)
-          ]
-        get x y = grid !? x >>= (!? y)
+ where
+  isSquare offset = all (Just '#' ==) [get x y | x <- [x, x + offset], y <- [y, y + offset]]
+  get x y = grid !? x >>= (!? y)
 
-part1 grid = sum [checkSquares grid (x, y) | x <- [0..xlimit], y <- [0..ylimit]]
-  where xlimit = length grid - 1
-        ylimit = length (head grid) - 1
+part1 :: Input -> Int
+part1 grid = sum [checkSquares grid (x, y) | x <- [0 .. xlimit], y <- [0 .. ylimit]]
+ where
+  xlimit = length grid - 1
+  ylimit = length (V.head grid) - 1
 
 part2 :: Input -> Int
 part2 = undefined
@@ -32,33 +30,105 @@ part2 = undefined
 -- Tests
 
 testPart1 :: IO ()
-testPart1 = checkCases (part1 . parse)
-  [ (Literal (unlines
-      [ "#...#"
-      , "....."
-      , "....."
-      , "....."
-      , "#...#"
-      ]), 1)
-  , (Literal (unlines
-      [ "#...#"
-      , "....."
-      , "..#.#"
-      , "....."
-      , "#.#.#"
-      ]), 2)
-  , (Literal (unlines
-      [ ".#..#"
-      , "....."
-      , "....."
-      , ".#..#"
-      , "....."
-      ]), 1)
-  , (Fixture "./inputs/day03", 300)
-  ]
+testPart1 =
+  checkCases
+    (part1 . parse)
+    [
+      ( Literal
+          ( unlines
+              [ "#...#"
+              , "....."
+              , "....."
+              , "....."
+              , "#...#"
+              ]
+          )
+      , 1
+      )
+    ,
+      ( Literal
+          ( unlines
+              [ "#...#"
+              , "....."
+              , "..#.#"
+              , "....."
+              , "#.#.#"
+              ]
+          )
+      , 2
+      )
+    ,
+      ( Literal
+          ( unlines
+              [ ".#..#"
+              , "....."
+              , "....."
+              , ".#..#"
+              , "....."
+              ]
+          )
+      , 1
+      )
+    , (Fixture "./inputs/day03", 300)
+    ]
 
 testPart2 :: IO ()
-testPart2 = checkCases (part2 . parse)
-  [ (Fixture "./test/day03", 0)
-  , (Fixture "./inputs/day03", 0)
-  ]
+testPart2 =
+  checkCases
+    (part2 . parse)
+    [
+      ( Literal
+          ( unlines
+              [ "#..#..#"
+              , "......."
+              , "......."
+              , "#..#..#"
+              , "......."
+              , "......."
+              , "#..#..#"
+              ]
+          )
+      , 6
+      )
+    ,
+      ( Literal
+          ( unlines
+              [ "..#...."
+              , "....#.."
+              , ".#....#"
+              , "...#..."
+              , "#....#."
+              , "..#...."
+              , "....#.."
+              ]
+          )
+      , 6
+      )
+    ,
+      ( Literal
+          ( unlines
+              [ "#.###"
+              , ".##.#"
+              , "##.##"
+              , ".#.#."
+              , ".##.#"
+              ]
+          )
+      , 5
+      )
+    ,
+      ( Literal
+          ( unlines
+              [ "#######"
+              , "#######"
+              , "#######"
+              , "#######"
+              , "#######"
+              , "#######"
+              , "#######"
+              ]
+          )
+      , 196
+      )
+    , (Fixture "./inputs/day03", 0)
+    ]
