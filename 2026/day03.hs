@@ -13,29 +13,25 @@ main = do
 parse :: String -> Input
 parse = fromList . map fromList . lines
 
-checkSquares :: Input -> (Int, Int) -> Int
-checkSquares grid (x, y) = length $ filter isSquare [1 .. (length grid - x)]
+checkSquares :: Input -> [Int] -> (Int, Int) -> Int
+checkSquares grid rotationOffsets (x, y) = length $ filter isSquare [(xo, yo) | xo <- [1 .. length grid - x], yo <- rotationOffsets]
  where
-  isSquare offset = all (Just '#' ==) [get x y | x <- [x, x + offset], y <- [y, y + offset]]
-  get x y = grid !? x >>= (!? y)
+  isSquare (offsetA, offsetB) = all (Just '#' ==) [grid !? x >>= (!? y) | (x, y) <- 
+    [ (x, y)
+    , (x + offsetA, y + offsetB)
+    , (x + offsetA - offsetB, y + offsetA + offsetB)
+    , (x - offsetB, y + offsetA)
+    ] ]
 
-checkSquares2 :: Input -> (Int, Int) -> Int
-checkSquares2 grid (x, y) = length $ filter isSquare [(xo, yo) | xo <- [1 .. (length grid - x)], xo + x < length grid, yo <- [1 .. (length (V.head grid) - y)], y + xo + yo < length (V.head grid)]
- where
-  isSquare (offsetA, offsetB) = all (Just '#' ==) [get p | p <- [(x, y), (x + offsetA, y + offsetB), (x + offsetA - offsetB, y + offsetA + offsetB), (x - offsetB, y + offsetA)]]
-  get (x, y) = grid !? x >>= (!? y)
+
+solve :: Input -> [Int] -> Int
+solve grid rotationOffsets = sum [checkSquares grid rotationOffsets (x, y) | x <- [0 .. length grid - 1], y <- [0 .. length (V.head grid) - 1]]
 
 part1 :: Input -> Int
-part1 grid = sum [checkSquares grid (x, y) | x <- [0 .. xlimit], y <- [0 .. ylimit]]
- where
-  xlimit = length grid - 1
-  ylimit = length (V.head grid) - 1
+part1 grid = solve grid [0]
 
 part2 :: Input -> Int
-part2 grid = sum [checkSquares2 grid (x, y) + checkSquares grid (x, y) | x <- [0 .. xlimit], y <- [0 .. ylimit]]
- where
-  xlimit = length grid - 1
-  ylimit = length (V.head grid) - 1
+part2 grid = solve grid [0 .. length (V.head grid)]
 
 -- Tests
 
