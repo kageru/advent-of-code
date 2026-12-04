@@ -1,9 +1,6 @@
 import Common
-import Data.List (find)
-import Data.List.Extra (minimumOn)
-import Data.Maybe (fromJust)
+import Data.List.Extra (allSame)
 import Data.Vector (Vector, fromList, (!))
-import Debug.Trace (traceShowId)
 
 main :: IO ()
 main = do
@@ -11,40 +8,27 @@ main = do
   putStrLn $ "Part 1: " ++ show (part1 input)
   putStrLn $ "Part 2: " ++ show (part2 input)
 
-alphabet = map Color "roygbv"
-type Input = [Vector Color]
-newtype Color = Color Char
-instance Eq Color where
-  Color '?' == _ = True
-  _ == Color '?' = True
-  Color a == Color b = a == b
+type Input = [Vector Char]
 
 parse :: String -> Input
-parse = map (fromList . map Color) . lines
+parse = map fromList . lines
 
-multiplyCandidates :: [[Color]] -> [Color] -> [[Color]]
-multiplyCandidates [] prefix = [prefix]
-multiplyCandidates (next : rest) prefix = concat [multiplyCandidates rest (prefix ++ [c]) | c <- next]
+validAtLength :: Vector Char -> Int -> Bool
+validAtLength code len = all (allSame . filter (/= '?') . slot) [0 .. len - 1]
+ where
+  -- If this was Python, we could just `code[offset::len]`
+  slot offset = map (code !) [offset, offset + len .. length code - 1]
 
-candidatesOfLength :: Vector Color -> Int -> [[Color]]
-candidatesOfLength barcode len = multiplyCandidates [filter (\c -> all (c ==) $ takeEvery i) alphabet | i <- [0 .. len - 1]] []
-  where takeEvery offset = [barcode ! j | j <- [offset, offset + len .. (length barcode - 1)]] 
-
-shortestPrefix :: Vector Color -> [Color]
-shortestPrefix barcode = head $ concatMap (candidatesOfLength barcode) [1..]
+solveCode :: Vector Char -> Int
+solveCode code = head $ filter (validAtLength code) [1 ..]
 
 part1 :: Input -> Int
-part1 = sum . map (length . shortestPrefix)
+part1 = sum . map solveCode
 
 part2 :: Input -> Int
-part2 codes = part1 [mconcat codes]
+part2 = solveCode . mconcat
 
 -- Tests
-
--- just for debugging
-instance Show Color where
-  show (Color c) = [c]
-  showList colors = ([c | Color c <- colors] ++)
 
 testPart1 :: IO ()
 testPart1 =
