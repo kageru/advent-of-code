@@ -1,19 +1,9 @@
 import Common
 import Data.List (find)
-import Data.Maybe (fromJust)
-import Debug.Trace (traceShowId)
 import Data.List.Extra (minimumOn)
-
-type Input = [[Color]]
-
-newtype Color = Color Char
-
-instance Eq Color where
-  Color '?' == _ = True
-  _ == Color '?' = True
-  Color a == Color b = a == b
-
-alphabet = map Color "roygbv"
+import Data.Maybe (fromJust)
+import Data.Vector (Vector, fromList, (!))
+import Debug.Trace (traceShowId)
 
 main :: IO ()
 main = do
@@ -21,28 +11,33 @@ main = do
   putStrLn $ "Part 1: " ++ show (part1 input)
   putStrLn $ "Part 2: " ++ show (part2 input)
 
-parse :: String -> Input
-parse = map (map Color) . lines
+alphabet = map Color "roygbv"
+type Input = [Vector Color]
+newtype Color = Color Char
+instance Eq Color where
+  Color '?' == _ = True
+  _ == Color '?' = True
+  Color a == Color b = a == b
 
-matches :: [Color] -> [Color] -> Bool
-matches full candidate = take (length full) (cycle candidate) == full
+parse :: String -> Input
+parse = map (fromList . map Color) . lines
 
 multiplyCandidates :: [[Color]] -> [Color] -> [[Color]]
 multiplyCandidates [] prefix = [prefix]
-multiplyCandidates (next:rest) prefix = concat [multiplyCandidates rest (prefix ++ [c]) | c <- next]
+multiplyCandidates (next : rest) prefix = concat [multiplyCandidates rest (prefix ++ [c]) | c <- next]
 
-candidatesOfLength :: [Color] -> Int -> [[Color]]
-candidatesOfLength barcode length = multiplyCandidates [filter (\c -> all (c==) (takeEvery length $ drop i barcode)) alphabet | i <- [0..length-1]] []
-  where takeEvery n l = map fst $ filter (\(e, i) -> i `mod` n == 0) $ zip l [0..]
+candidatesOfLength :: Vector Color -> Int -> [[Color]]
+candidatesOfLength barcode len = multiplyCandidates [filter (\c -> all (c ==) $ takeEvery i) alphabet | i <- [0 .. len - 1]] []
+  where takeEvery offset = [barcode ! j | j <- [offset, offset + len .. (length barcode - 1)]] 
 
-shortestPrefix :: [Color] -> [Color]
-shortestPrefix barcode = fromJust $ find (barcode `matches`) $ concatMap (candidatesOfLength barcode) [1.. length barcode]
+shortestPrefix :: Vector Color -> [Color]
+shortestPrefix barcode = head $ concatMap (candidatesOfLength barcode) [1..]
 
 part1 :: Input -> Int
 part1 = sum . map (length . shortestPrefix)
 
 part2 :: Input -> Int
-part2 codes = part1 [concat codes]
+part2 codes = part1 [mconcat codes]
 
 -- Tests
 
@@ -52,19 +47,23 @@ instance Show Color where
   showList colors = ([c | Color c <- colors] ++)
 
 testPart1 :: IO ()
-testPart1 = checkCases (part1 . parse)
-  [ (Literal "rgbrgbrgbr", 3)
-  , (Literal "o??v???y", 5)
-  , (Literal "?rv", 2)
-  , (Literal "??bg?v??", 4)
-  , (Literal "??b?????", 1)
-  , (Literal "?????", 1)
-  , (Fixture "./inputs/day04", 8048)
-  ]
+testPart1 =
+  checkCases
+    (part1 . parse)
+    [ (Literal "rgbrgbrgbr", 3)
+    , (Literal "o??v???y", 5)
+    , (Literal "?rv", 2)
+    , (Literal "??bg?v??", 4)
+    , (Literal "??b?????", 1)
+    , (Literal "?????", 1)
+    , (Fixture "./inputs/day04", 8048)
+    ]
 
 testPart2 :: IO ()
-testPart2 = checkCases (part2 . parse)
-  [ (Literal "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r", 16)
-  , (Fixture "./test/day04", 16)
-  , (Fixture "./inputs/day04", 1846)
-  ]
+testPart2 =
+  checkCases
+    (part2 . parse)
+    [ (Literal "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r", 16)
+    , (Fixture "./test/day04", 16)
+    , (Fixture "./inputs/day04", 1846)
+    ]
