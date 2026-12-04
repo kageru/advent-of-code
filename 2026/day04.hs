@@ -27,21 +27,22 @@ parse = map (map Color) . lines
 matches :: [Color] -> [Color] -> Bool
 matches full candidate = take (length full) (cycle candidate) == full
 
-candidates :: [Color] -> [Color] -> [[Color]]
-candidates previous [] = [previous]
-candidates previous (Color '?' : next) = thisLevel ++ concatMap (`candidates` next) thisLevel
-  where thisLevel = [previous ++  [c] | c <- alphabet]
-candidates previous (c:next) = thisLevel : candidates thisLevel next 
-  where thisLevel = previous ++ [c]
+multiplyCandidates :: [[Color]] -> [Color] -> [[Color]]
+multiplyCandidates [] prefix = [prefix]
+multiplyCandidates (next:rest) prefix = concat [multiplyCandidates rest (prefix ++ [c]) | c <- next]
+
+candidatesOfLength :: [Color] -> Int -> [[Color]]
+candidatesOfLength barcode length = multiplyCandidates [filter (\c -> all (c==) (takeEvery length $ drop i barcode)) alphabet | i <- [0..length-1]] []
+  where takeEvery n l = map fst $ filter (\(e, i) -> i `mod` n == 0) $ zip l [0..]
 
 shortestPrefix :: [Color] -> [Color]
-shortestPrefix barcode = minimumOn length $ filter (barcode `matches`) $ candidates [] barcode
+shortestPrefix barcode = fromJust $ find (barcode `matches`) $ concatMap (candidatesOfLength barcode) [1.. length barcode]
 
 part1 :: Input -> Int
 part1 = sum . map (length . shortestPrefix)
 
 part2 :: Input -> Int
-part2 = undefined
+part2 codes = part1 [concat codes]
 
 -- Tests
 
@@ -63,6 +64,7 @@ testPart1 = checkCases (part1 . parse)
 
 testPart2 :: IO ()
 testPart2 = checkCases (part2 . parse)
-  [ (Fixture "./test/day04", 0)
-  , (Fixture "./inputs/day04", 0)
+  [ (Literal "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r", 16)
+  , (Fixture "./test/day04", 16)
+  , (Fixture "./inputs/day04", 1846)
   ]
